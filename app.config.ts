@@ -10,12 +10,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 
   return {
     ...config,
-    name: 'AIO MIND',
-    slug: 'aio-mind',
+    name: 'جدیدوند | JADIDVAND',
+    slug: 'jadidvand',
     version: process.env.BILT_APP_VERSION ?? '1.0.0',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
-    scheme: 'aio-mind',
+    scheme: 'jadidvand',
     runtimeVersion: {
       policy: 'appVersion',
     },
@@ -24,12 +24,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       deploymentTarget: '16.4',
       infoPlist: {
         ITSAppUsesNonExemptEncryption: false,
+        UIBackgroundModes: ['audio'],
       },
       supportsTablet: true,
-      bundleIdentifier: process.env.BILT_IOS_BUNDLE_ID ?? 'me.bilt.aiomind',
+      bundleIdentifier: process.env.BILT_IOS_BUNDLE_ID ?? 'me.bilt.jadidvand',
     },
     android: {
-      package: process.env.BILT_ANDROID_PACKAGE ?? 'me.bilt.aiomind',
+      package: process.env.BILT_ANDROID_PACKAGE ?? 'me.bilt.jadidvand',
     },
     web: {
       bundler: 'metro',
@@ -43,6 +44,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     plugins: [
       'expo-router',
+      '@biltme/notifications-expo',
+      'expo-audio',
+      'expo-video',
+      '@react-native-community/datetimepicker',
       [
         'expo-build-properties',
         {

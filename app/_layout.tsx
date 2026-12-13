@@ -1,14 +1,16 @@
 // oxlint-disable-next-line eslint-plugin-import/no-unassigned-import
 import '../global.css';
 
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { Platform } from 'react-native';
-import { useEffect } from 'react';
+import {
+  Vazirmatn_400Regular,
+  Vazirmatn_500Medium,
+  Vazirmatn_600SemiBold,
+  Vazirmatn_700Bold,
+  useFonts,
+} from '@expo-google-fonts/vazirmatn';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { requireOptionalNativeModule } from 'expo';
 import * as DevClient from 'expo-dev-client';
-import { HeroUINativeProvider } from 'heroui-native';
-import { Uniwind, useUniwind } from 'uniwind';
 import {
   DarkTheme,
   DefaultTheme,
@@ -18,18 +20,21 @@ import {
   Stack,
   ThemeProvider,
 } from 'expo-router';
+import { HeroUINativeProvider, useThemeColor } from 'heroui-native';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { useUniwind } from 'uniwind';
 
+import { InstallPrompt } from '@/components/InstallPrompt';
 import { patchExpoGoAssetUrls } from '@/lib/expoGoAssets';
-import { registerColorTokens } from '@/lib/registerColorTokens';
 import { initPostHog } from '@/lib/posthog';
+import { registerColorTokens } from '@/lib/registerColorTokens';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { reportErrorToParent } from '@/lib/reportPreviewError';
-import { InstallPrompt } from '@/components/InstallPrompt';
+import { useUserStore } from '@/lib/userStore';
 
-/**
- * Custom ErrorBoundary that reports React render errors to the parent window (Bilt preview iframe)
- * and then renders the default Expo error UI.
- */
 function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => {
     if (Platform.OS === 'web' && error) {
@@ -42,19 +47,85 @@ function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 
 export { ErrorBoundary };
 
-// Before any screen renders an Image or loads a font.
 patchExpoGoAssetUrls();
 registerColorTokens();
 
-// Starter is light-only by default. Remove this when implementing requested dark mode.
-Uniwind.setTheme('light');
-
 void SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function AppNavigator() {
   const { theme } = useUniwind();
+  const background = useThemeColor('background');
 
-  // Report uncaught JS errors and unhandled promise rejections to parent (Bilt preview iframe)
+  return (
+    <ThemeProvider value={theme === 'dark' ? DarkTheme : DefaultTheme}>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="player"
+          options={{
+            presentation: 'modal',
+            headerShown: false,
+            contentStyle: { backgroundColor: background },
+          }}
+        />
+        <Stack.Screen
+          name="search"
+          options={{
+            headerShown: false,
+            contentStyle: { backgroundColor: background },
+          }}
+        />
+        <Stack.Screen
+          name="video/[id]"
+          options={{
+            headerShown: false,
+            contentStyle: { backgroundColor: background },
+          }}
+        />
+        <Stack.Screen
+          name="ceremony/[id]"
+          options={{
+            headerShown: false,
+            contentStyle: { backgroundColor: background },
+          }}
+        />
+      </Stack>
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            staleTime: 1000 * 60 * 3,
+            gcTime: 1000 * 60 * 30,
+            retry: 1,
+          },
+        },
+      }),
+  );
+
+  const [fontsLoaded] = useFonts({
+    Vazirmatn_400Regular,
+    Vazirmatn_500Medium,
+    Vazirmatn_600SemiBold,
+    Vazirmatn_700Bold,
+  });
+
+  const hydrate = useUserStore((s) => s.hydrate);
+
+  useEffect(() => {
+    void hydrate();
+  }, [hydrate]);
+
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
 
@@ -79,7 +150,6 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // Not executionEnvironment: Android Expo Go 58 reports "bare" and has no dev menu module.
     if (__DEV__ && Platform.OS !== 'web' && requireOptionalNativeModule('ExpoDevMenu')) {
       const timer = setTimeout(() => {
         DevClient.closeMenu();
@@ -101,21 +171,21 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    void SplashScreen.hideAsync();
-  }, []);
+    if (fontsLoaded || Platform.OS === 'web') {
+      void SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded]);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-        <HeroUINativeProvider>
-          <ThemeProvider value={theme === 'dark' ? DarkTheme : DefaultTheme}>
-            <Stack>
-              <Stack.Screen name="(tabs)" options={{ title: 'Home', headerShown: false }} />
-            </Stack>
-          </ThemeProvider>
-          <InstallPrompt />
-        </HeroUINativeProvider>
-      </KeyboardProvider>
+      <QueryClientProvider client={queryClient}>
+        <KeyboardProvider>
+          <HeroUINativeProvider>
+            <AppNavigator />
+            <InstallPrompt />
+          </HeroUINativeProvider>
+        </KeyboardProvider>
+      </QueryClientProvider>
     </GestureHandlerRootView>
   );
 }

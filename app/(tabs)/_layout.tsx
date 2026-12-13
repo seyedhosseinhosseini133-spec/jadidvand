@@ -1,21 +1,33 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
 
+import { FloatingTabBar } from '@/components/jadidvand/FloatingTabBar';
+import { MiniPlayer } from '@/components/jadidvand/MiniPlayer';
+
 export default function TabLayout() {
   const { theme } = useUniwind();
-  const accent = useThemeColor('accent');
+  const background = useThemeColor('background');
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: background }}>
       <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-      <NativeTabs tintColor={accent}>
-        <NativeTabs.Trigger name="(home)">
-          <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
-          <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-      </NativeTabs>
-    </>
+      <Tabs
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: background },
+        }}
+      >
+        <Tabs.Screen name="(home)" options={{ title: 'خانه' }} />
+        <Tabs.Screen name="audios" options={{ title: 'صوت‌ها' }} />
+        <Tabs.Screen name="videos" options={{ title: 'ویدئوها' }} />
+        <Tabs.Screen name="ceremonies" options={{ title: 'مراسمات' }} />
+        <Tabs.Screen name="more" options={{ title: 'بیشتر' }} />
+      </Tabs>
+      <MiniPlayer />
+    </View>
   );
 }

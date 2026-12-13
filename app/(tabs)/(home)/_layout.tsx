@@ -1,18 +1,17 @@
 import { Stack } from 'expo-router';
 import { useThemeColor } from 'heroui-native';
 
-export default function HomeLayout() {
-  const [background, foreground] = useThemeColor(['background', 'foreground']);
+export default function HomeStackLayout() {
+  const background = useThemeColor('background');
 
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: background },
-        headerTintColor: foreground,
-        headerTitleStyle: { color: foreground },
-        headerShadowVisible: false,
+        headerShown: false,
         contentStyle: { backgroundColor: background },
       }}
-    />
+    >
+      <Stack.Screen name="index" />
+    </Stack>
   );
 }
