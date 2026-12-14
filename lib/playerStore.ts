@@ -59,8 +59,10 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
     pollTimer = setInterval(() => {
       if (!sharedPlayer) return;
       const playing = sharedPlayer.playing;
-      const currentTime = sharedPlayer.currentTime || 0;
-      const duration = sharedPlayer.duration || 0;
+      const rawCurrent = sharedPlayer.currentTime;
+      const rawDuration = sharedPlayer.duration;
+      const currentTime = Number.isFinite(rawCurrent) && rawCurrent >= 0 ? rawCurrent : 0;
+      const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? rawDuration : 0;
       const state = get();
 
       // Detect track end
@@ -226,15 +228,24 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
     seekTo: (seconds) => {
       if (!sharedPlayer) return;
-      const dur = sharedPlayer.duration || get().duration || 0;
-      const clamped = Math.max(0, Math.min(seconds, dur > 0 ? dur : seconds));
-      void sharedPlayer.seekTo(clamped);
+      if (!Number.isFinite(seconds)) return;
+      const rawDur = sharedPlayer.duration;
+      const dur = Number.isFinite(rawDur) && rawDur > 0 ? rawDur : (Number.isFinite(get().duration) && get().duration > 0 ? get().duration : 0);
+      const clamped = Math.max(0, dur > 0 ? Math.min(seconds, dur) : seconds);
+      if (!Number.isFinite(clamped)) return;
+      try {
+        void sharedPlayer.seekTo(clamped);
+      } catch {
+        // ignore seek failures on web/native edge cases
+      }
       set({ position: clamped });
     },
 
     skipBy: (deltaSeconds) => {
-      const current = sharedPlayer ? sharedPlayer.currentTime || 0 : get().position;
-      get().seekTo(current + deltaSeconds);
+      if (!Number.isFinite(deltaSeconds)) return;
+      const rawCurrent = sharedPlayer?.currentTime;
+      const current = Number.isFinite(rawCurrent) ? (rawCurrent as number) : get().position;
+      get().seekTo((Number.isFinite(current) ? current : 0) + deltaSeconds);
     },
 
     playNext: async () => {

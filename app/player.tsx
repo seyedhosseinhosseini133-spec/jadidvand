@@ -14,7 +14,7 @@ import {
   SkipBack,
   SkipForward,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -24,6 +24,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, {
+  FadeIn,
+  FadeInDown,
+  FadeInUp,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
@@ -34,6 +43,55 @@ import { formatDuration } from '@/lib/jadidvandTypes';
 import { goBackOrReplace } from '@/lib/navigation';
 import { usePlayerStore } from '@/lib/playerStore';
 import { useUserStore } from '@/lib/userStore';
+
+function AnimatedIconButton({
+  onPress,
+  children,
+  size = 44,
+  style,
+  active = false,
+  activeBg,
+}: {
+  onPress: () => void;
+  children: ReactNode;
+  size?: number;
+  style?: any;
+  active?: boolean;
+  activeBg?: string;
+}) {
+  const scale = useSharedValue(1);
+  const aStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => {
+        scale.value = withSpring(0.9, { damping: 18, stiffness: 260 });
+      }}
+      onPressOut={() => {
+        scale.value = withSpring(1, { damping: 18, stiffness: 260 });
+      }}
+    >
+      <Animated.View
+        style={[
+          {
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: active ? activeBg : 'transparent',
+          },
+          style,
+          aStyle,
+        ]}
+      >
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+}
 
 export default function FullPlayerScreen() {
   const insets = useSafeAreaInsets();
@@ -104,7 +162,16 @@ export default function FullPlayerScreen() {
     );
   }
 
-  const progress = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0;
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const safePosition = Number.isFinite(position) && position >= 0 ? position : 0;
+  const progress = safeDuration > 0 ? Math.min(1, Math.max(0, safePosition / safeDuration)) : 0;
+  const progressW = useSharedValue(0);
+  useEffect(() => {
+    progressW.value = withTiming(progress, { duration: 220 });
+  }, [progress, progressW]);
+  const progressStyle = useAnimatedStyle(() => ({
+    width: `${Math.min(1, Math.max(0, progressW.value)) * 100}%`,
+  }));
 
   return (
     <View style={{ flex: 1, backgroundColor: background }}>
@@ -353,11 +420,16 @@ export default function FullPlayerScreen() {
 
           {/* Scrubbable Progress Bar */}
           <Pressable
-            onLayout={(e) => setBarWidth(Math.max(1, e.nativeEvent.layout.width))}
+            onLayout={(e) => {
+              const w = e.nativeEvent.layout.width;
+              if (Number.isFinite(w) && w > 0) setBarWidth(w);
+            }}
             onPress={(e) => {
-              if (duration <= 0) return;
-              const ratio = Math.min(1, Math.max(0, e.nativeEvent.locationX / barWidth));
-              seekTo(ratio * duration);
+              if (!Number.isFinite(safeDuration) || safeDuration <= 0) return;
+              const width = Number.isFinite(barWidth) && barWidth > 0 ? barWidth : 1;
+              const ratio = Math.min(1, Math.max(0, e.nativeEvent.locationX / width));
+              const next = ratio * safeDuration;
+              if (Number.isFinite(next)) seekTo(next);
             }}
             style={{ paddingVertical: 10 }}
           >
@@ -369,13 +441,15 @@ export default function FullPlayerScreen() {
                 overflow: 'hidden',
               }}
             >
-              <View
-                style={{
-                  height: '100%',
-                  width: `${progress * 100}%`,
-                  backgroundColor: accent,
-                  borderRadius: 999,
-                }}
+              <Animated.View
+                style={[
+                  {
+                    height: '100%',
+                    backgroundColor: accent,
+                    borderRadius: 999,
+                  },
+                  progressStyle,
+                ]}
               />
             </View>
           </Pressable>
@@ -388,93 +462,117 @@ export default function FullPlayerScreen() {
             }}
           >
             <Text className="font-vazir" style={{ color: muted, fontSize: 12 }}>
-              {formatDuration(position)}
+              {formatDuration(safePosition)}
             </Text>
             <Text className="font-vazir" style={{ color: muted, fontSize: 12 }}>
-              {formatDuration(duration)}
+              {formatDuration(safeDuration)}
             </Text>
           </View>
 
           {/* Main Transport Controls */}
           <View
             style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              borderRadius: 28,
+              overflow: 'hidden',
               marginBottom: 20,
             }}
           >
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                skipBy(-15);
-              }}
-              hitSlop={10}
-              style={{ padding: 8 }}
-            >
-              <RotateCcw size={21} color={muted} strokeWidth={1.9} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                void playPrevious();
-              }}
-              hitSlop={10}
-              style={{ padding: 8 }}
-            >
-              <SkipBack size={26} color={foreground} strokeWidth={2} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                togglePlayPause();
-              }}
+            <BlurView
+              intensity={isDark ? 35 : 55}
+              tint={isDark ? 'dark' : 'light'}
               style={{
-                width: 68,
-                height: 68,
-                borderRadius: 34,
-                backgroundColor: accent,
-                alignItems: 'center',
-                justifyContent: 'center',
-                shadowColor: accent,
-                shadowOffset: { width: 0, height: 6 },
-                shadowOpacity: 0.35,
-                shadowRadius: 14,
-                elevation: 8,
+                paddingVertical: 14,
+                paddingHorizontal: 14,
+                borderRadius: 28,
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
+                backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.35)',
               }}
             >
-              {isLoading ? (
-                <ActivityIndicator color="#121214" />
-              ) : isPlaying ? (
-                <Pause size={28} color="#121214" fill="#121214" strokeWidth={2} />
-              ) : (
-                <Play size={28} color="#121214" fill="#121214" strokeWidth={2} />
-              )}
-            </Pressable>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <AnimatedIconButton
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    skipBy(-15);
+                  }}
+                  size={44}
+                >
+                  <RotateCcw size={21} color={muted} strokeWidth={1.9} />
+                </AnimatedIconButton>
 
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                void playNext();
-              }}
-              hitSlop={10}
-              style={{ padding: 8 }}
-            >
-              <SkipForward size={26} color={foreground} strokeWidth={2} />
-            </Pressable>
+                <AnimatedIconButton
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    void playPrevious();
+                  }}
+                  size={48}
+                >
+                  <SkipBack size={26} color={foreground} strokeWidth={2} />
+                </AnimatedIconButton>
 
-            <Pressable
-              onPress={() => {
-                void Haptics.selectionAsync();
-                skipBy(15);
-              }}
-              hitSlop={10}
-              style={{ padding: 8 }}
-            >
-              <RotateCw size={21} color={muted} strokeWidth={1.9} />
-            </Pressable>
+                <Pressable
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    togglePlayPause();
+                  }}
+                  onPressIn={() => {
+                    // handled by animated wrapper below via state-less feel
+                  }}
+                >
+                  <Animated.View
+                    entering={FadeIn.duration(200)}
+                    style={{
+                      width: 72,
+                      height: 72,
+                      borderRadius: 36,
+                      backgroundColor: accent,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      shadowColor: accent,
+                      shadowOffset: { width: 0, height: 8 },
+                      shadowOpacity: 0.35,
+                      shadowRadius: 16,
+                      elevation: 8,
+                    }}
+                  >
+                    {isLoading ? (
+                      <ActivityIndicator color="#121214" />
+                    ) : isPlaying ? (
+                      <Pause size={30} color="#121214" fill="#121214" strokeWidth={2} />
+                    ) : (
+                      <Play size={30} color="#121214" fill="#121214" strokeWidth={2} />
+                    )}
+                  </Animated.View>
+                </Pressable>
+
+                <AnimatedIconButton
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    void playNext();
+                  }}
+                  size={48}
+                >
+                  <SkipForward size={26} color={foreground} strokeWidth={2} />
+                </AnimatedIconButton>
+
+                <AnimatedIconButton
+                  onPress={() => {
+                    void Haptics.selectionAsync();
+                    skipBy(15);
+                  }}
+                  size={44}
+                >
+                  <RotateCw size={21} color={muted} strokeWidth={1.9} />
+                </AnimatedIconButton>
+              </View>
+            </BlurView>
+          </View>
           </View>
 
           {/* Secondary Utility Row */}
