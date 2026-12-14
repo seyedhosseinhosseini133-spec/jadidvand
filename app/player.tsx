@@ -573,7 +573,6 @@ export default function FullPlayerScreen() {
               </View>
             </BlurView>
           </View>
-          </View>
 
           {/* Secondary Utility Row */}
           <GlassCard rounded={18}>
