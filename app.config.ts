@@ -62,6 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     experiments: {
       typedRoutes: true,
       reactCompiler: true,
+      baseUrl: process.env.EXPO_BASE_URL ?? '',
     },
   };
 };
