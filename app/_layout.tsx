@@ -21,18 +21,22 @@ import {
   ThemeProvider,
 } from 'expo-router';
 import { HeroUINativeProvider, useThemeColor } from 'heroui-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useUniwind } from 'uniwind';
 
 import { InstallPrompt } from '@/components/InstallPrompt';
+import { AppToast } from '@/components/jadidvand/AppToast';
+import { BrandLoader } from '@/components/jadidvand/BrandLoader';
+import { ThemeWipe } from '@/components/jadidvand/ThemeWipe';
 import { patchExpoGoAssetUrls } from '@/lib/expoGoAssets';
 import { initPostHog } from '@/lib/posthog';
 import { registerColorTokens } from '@/lib/registerColorTokens';
 import { registerServiceWorker } from '@/lib/registerServiceWorker';
 import { reportErrorToParent } from '@/lib/reportPreviewError';
+import { useSocialStore } from '@/lib/socialStore';
 import { useUserStore } from '@/lib/userStore';
 
 function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
@@ -113,18 +117,27 @@ export default function RootLayout() {
       }),
   );
 
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     Vazirmatn_400Regular,
     Vazirmatn_500Medium,
     Vazirmatn_600SemiBold,
     Vazirmatn_700Bold,
   });
 
+  /* When the loader started — the 2.6s minimum counts from mount, not from
+     the moment fonts finish loading, so the splash never feels stretched. */
+  const mountAt = useRef(0);
+  useEffect(() => {
+    mountAt.current = Date.now();
+  }, []);
+
   const hydrate = useUserStore((s) => s.hydrate);
+  const hydrateSocial = useSocialStore((s) => s.hydrate);
 
   useEffect(() => {
     void hydrate();
-  }, [hydrate]);
+    void hydrateSocial();
+  }, [hydrate, hydrateSocial]);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
@@ -170,11 +183,28 @@ export default function RootLayout() {
     registerServiceWorker();
   }, []);
 
+  const [showLoader, setShowLoader] = useState(true);
+
   useEffect(() => {
-    if (fontsLoaded || Platform.OS === 'web') {
+    if (fontsLoaded || fontError != null || Platform.OS === 'web') {
       void SplashScreen.hideAsync();
     }
-  }, [fontsLoaded]);
+  }, [fontsLoaded, fontError]);
+
+  /* Keep the brand loader up for at least 2.6s from mount; a font failure
+     must never leave the app stuck behind it. */
+  useEffect(() => {
+    if (!(fontsLoaded || fontError != null || Platform.OS === 'web')) return undefined;
+    const wait = Math.max(0, 2600 - (Date.now() - mountAt.current));
+    const timer = setTimeout(() => setShowLoader(false), wait);
+    return () => clearTimeout(timer);
+  }, [fontsLoaded, fontError]);
+
+  /* Failsafe: whatever happens, the loader goes away after 6s. */
+  useEffect(() => {
+    const failsafe = setTimeout(() => setShowLoader(false), 6000);
+    return () => clearTimeout(failsafe);
+  }, []);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -183,6 +213,9 @@ export default function RootLayout() {
           <HeroUINativeProvider>
             <AppNavigator />
             <InstallPrompt />
+            <ThemeWipe />
+            <AppToast />
+            {showLoader ? <BrandLoader /> : null}
           </HeroUINativeProvider>
         </KeyboardProvider>
       </QueryClientProvider>

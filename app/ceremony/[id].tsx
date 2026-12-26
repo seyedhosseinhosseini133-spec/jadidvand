@@ -10,6 +10,7 @@ import { useUniwind } from 'uniwind';
 
 import { AudioRow } from '@/components/jadidvand/AudioRow';
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { PageEnter } from '@/components/jadidvand/PageEnter';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -41,7 +42,7 @@ export default function CeremonyDetailScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <PageEnter style={{ backgroundColor: background }}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 12,
@@ -237,6 +238,6 @@ export default function CeremonyDetailScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+    </PageEnter>
   );
 }

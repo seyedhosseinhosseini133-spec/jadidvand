@@ -19,6 +19,7 @@ import { useUniwind } from 'uniwind';
 
 import { AudioRow } from '@/components/jadidvand/AudioRow';
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { PageEnter } from '@/components/jadidvand/PageEnter';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -104,7 +105,7 @@ export default function AudiosArchiveScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <PageEnter style={{ backgroundColor: background }}>
       <FlatList
         data={isLoading || isError ? [] : displayedItems}
         keyExtractor={(item) => String(item.id)}
@@ -308,8 +309,8 @@ export default function AudiosArchiveScreen() {
                       borderRadius: 14,
                       backgroundColor: occasion
                         ? isDark
-                          ? 'rgba(212, 175, 106, 0.18)'
-                          : 'rgba(154, 116, 50, 0.14)'
+                          ? 'rgba(239, 51, 64, 0.18)'
+                          : 'rgba(239, 51, 64, 0.14)'
                         : isDark
                           ? 'rgba(255,255,255,0.06)'
                           : 'rgba(0,0,0,0.05)',
@@ -517,8 +518,8 @@ export default function AudiosArchiveScreen() {
                   backgroundColor:
                     occasion === ''
                       ? isDark
-                        ? 'rgba(212,175,106,0.16)'
-                        : 'rgba(154,116,50,0.14)'
+                        ? 'rgba(239,51,64,0.16)'
+                        : 'rgba(239,51,64,0.14)'
                       : 'transparent',
                 }}
               >
@@ -551,8 +552,8 @@ export default function AudiosArchiveScreen() {
                       borderRadius: 14,
                       backgroundColor: selected
                         ? isDark
-                          ? 'rgba(212,175,106,0.16)'
-                          : 'rgba(154,116,50,0.14)'
+                          ? 'rgba(239,51,64,0.16)'
+                          : 'rgba(239,51,64,0.14)'
                         : 'transparent',
                     }}
                   >
@@ -573,6 +574,6 @@ export default function AudiosArchiveScreen() {
           </View>
         </View>
       </Modal>
-    </View>
+    </PageEnter>
   );
 }

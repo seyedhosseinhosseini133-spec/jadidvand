@@ -26,6 +26,8 @@ async function ensureAudioMode() {
 
 interface PlayerStore {
   currentTrack: AudioItem | null;
+  /** Last non-null track — kept so the mini player can animate out on close. */
+  lastTrack: AudioItem | null;
   queue: AudioItem[];
   queueIndex: number;
   isPlaying: boolean;
@@ -35,6 +37,7 @@ interface PlayerStore {
   duration: number;
   continuousPlay: boolean;
   repeatOne: boolean;
+  shuffle: boolean;
   playTrack: (track: AudioItem, queue?: AudioItem[]) => Promise<void>;
   togglePlayPause: () => void;
   seekTo: (seconds: number) => void;
@@ -44,6 +47,7 @@ interface PlayerStore {
   stopAndClear: () => void;
   toggleContinuousPlay: () => void;
   toggleRepeatOne: () => void;
+  toggleShuffle: () => void;
 }
 
 function stopPolling() {
@@ -51,6 +55,14 @@ function stopPolling() {
     clearInterval(pollTimer);
     pollTimer = null;
   }
+}
+
+/** Pick a random queue index that differs from `exclude` (so shuffle never repeats the same track back-to-back). */
+function pickRandomIndex(length: number, exclude: number): number {
+  if (length <= 1) return 0;
+  let idx = Math.floor(Math.random() * length);
+  if (idx === exclude) idx = (idx + 1 + Math.floor(Math.random() * (length - 1))) % length;
+  return idx;
 }
 
 export const usePlayerStore = create<PlayerStore>((set, get) => {
@@ -73,7 +85,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
           set({ position: 0, isPlaying: true });
           return;
         }
-        if (state.continuousPlay && state.queueIndex < state.queue.length - 1) {
+        if (state.continuousPlay && (state.shuffle || state.queueIndex < state.queue.length - 1)) {
           void get().playNext();
           return;
         }
@@ -104,6 +116,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
   return {
     currentTrack: null,
+    lastTrack: null,
     queue: [],
     queueIndex: -1,
     isPlaying: false,
@@ -113,6 +126,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
     duration: 0,
     continuousPlay: true,
     repeatOne: false,
+    shuffle: false,
 
     playTrack: async (track, queue) => {
       const currentState = get();
@@ -136,6 +150,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
       set({
         currentTrack: track,
+        lastTrack: track,
         queue: nextQueue,
         queueIndex: nextIndex,
         isLoading: true,
@@ -197,6 +212,7 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
         set({
           currentTrack: resolvedTrack,
+          lastTrack: resolvedTrack,
           isLoading: false,
           isPlaying: true,
           error: null,
@@ -249,8 +265,14 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
     },
 
     playNext: async () => {
-      const { queue, queueIndex } = get();
+      const { queue, queueIndex, shuffle } = get();
       if (queue.length === 0) return;
+      if (shuffle) {
+        // تکرار تصادفی: انتخاب یک مداحی تصادفی از لیست (بدون تکرار پشت‌سرهم)
+        const idx = pickRandomIndex(queue.length, queueIndex);
+        await get().playTrack(queue[idx], queue);
+        return;
+      }
       const nextIndex = queueIndex + 1;
       if (nextIndex < queue.length) {
         await get().playTrack(queue[nextIndex], queue);
@@ -258,12 +280,17 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
     },
 
     playPrevious: async () => {
-      const { queue, queueIndex, position } = get();
+      const { queue, queueIndex, position, shuffle } = get();
       if (position > 4 && sharedPlayer) {
         get().seekTo(0);
         return;
       }
       if (queue.length === 0) return;
+      if (shuffle) {
+        const idx = pickRandomIndex(queue.length, queueIndex);
+        await get().playTrack(queue[idx], queue);
+        return;
+      }
       const prevIndex = queueIndex - 1;
       if (prevIndex >= 0) {
         await get().playTrack(queue[prevIndex], queue);
@@ -293,5 +320,6 @@ export const usePlayerStore = create<PlayerStore>((set, get) => {
 
     toggleContinuousPlay: () => set((s) => ({ continuousPlay: !s.continuousPlay })),
     toggleRepeatOne: () => set((s) => ({ repeatOne: !s.repeatOne })),
+    toggleShuffle: () => set((s) => ({ shuffle: !s.shuffle })),
   };
 });

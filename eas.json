@@ -1,0 +1,31 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_BILT_URL": "https://e16044fd-ef94-4cc0-8ff8-bb120d0fcb15.cloud.bilt.me",
+        "EXPO_PUBLIC_BILT_ANON_KEY": "sb_publishable_placeholder"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_BILT_URL": "https://e16044fd-ef94-4cc0-8ff8-bb120d0fcb15.cloud.bilt.me",
+        "EXPO_PUBLIC_BILT_ANON_KEY": "sb_publishable_placeholder"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

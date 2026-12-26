@@ -27,18 +27,18 @@ export function GlassCard({
 
   const bgColor = isDark
     ? elevated
-      ? 'rgba(28, 30, 36, 0.78)'
-      : 'rgba(22, 24, 29, 0.68)'
+      ? 'rgba(26, 27, 31, 0.82)'
+      : 'rgba(22, 23, 26, 0.72)'
     : elevated
-      ? 'rgba(255, 255, 255, 0.88)'
-      : 'rgba(255, 255, 255, 0.72)';
+      ? 'rgba(255, 255, 255, 0.9)'
+      : 'rgba(247, 247, 249, 0.8)';
 
   const borderColor = isDark
     ? elevated
-      ? 'rgba(212, 175, 106, 0.24)'
+      ? 'rgba(239, 51, 64, 0.32)'
       : 'rgba(255, 255, 255, 0.1)'
     : elevated
-      ? 'rgba(154, 116, 50, 0.22)'
+      ? 'rgba(239, 51, 64, 0.3)'
       : 'rgba(20, 20, 24, 0.08)';
 
   const shadowStyle: ViewStyle = elevated

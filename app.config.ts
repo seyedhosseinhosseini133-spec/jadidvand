@@ -1,4 +1,6 @@
 import type { ConfigContext, ExpoConfig } from '@expo/config';
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const withBiltNotifications = require('@biltme/notifications-expo/app.plugin.cjs');
 
 type ExpoPlugins = NonNullable<ExpoConfig['plugins']>;
 
@@ -12,10 +14,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: 'جدیدوند | JADIDVAND',
     slug: 'jadidvand',
-    version: process.env.BILT_APP_VERSION ?? '1.0.0',
+    version: process.env.BILT_APP_VERSION ?? '1.0.1',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     scheme: 'jadidvand',
+    icon: './public/icons/icon-512.png',
     runtimeVersion: {
       policy: 'appVersion',
     },
@@ -31,6 +34,10 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     android: {
       package: process.env.BILT_ANDROID_PACKAGE ?? 'me.bilt.jadidvand',
+      adaptiveIcon: {
+        foregroundImage: './public/icons/icon-512-maskable.png',
+        backgroundColor: '#080a0d',
+      },
     },
     web: {
       bundler: 'metro',
@@ -41,12 +48,31 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     extra: {
       appStoreAppId: process.env.BILT_APP_STORE_APP_ID,
+      eas: {
+        projectId: 'bbabbbbe-babc-482d-ab55-50f41062e44f',
+      },
     },
+    owner: 'seyed333hossein333',
     plugins: [
       'expo-router',
-      '@biltme/notifications-expo',
+      withBiltNotifications,
       'expo-audio',
       'expo-video',
+      [
+        'expo-image-picker',
+        {
+          photosPermission:
+            'برای انتخاب عکس پروفایل، جدیدوند به گالری شما دسترسی می‌خواهد.',
+        },
+      ],
+      [
+        'expo-splash-screen',
+        {
+          image: './public/icons/icon-512.png',
+          resizeMode: 'contain',
+          backgroundColor: '#080a0d',
+        },
+      ],
       '@react-native-community/datetimepicker',
       [
         'expo-build-properties',

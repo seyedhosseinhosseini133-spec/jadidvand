@@ -30,7 +30,15 @@ yarn-error.*
 *.pem
 
 # local env files
+.env
 .env*.local
+
+# store upload artifacts / local tools (must not be sent to EAS Build)
+*.aab
+*.apk
+*.bin
+bundlesigner*.jar
+eas
 
 # typescript
 *.tsbuildinfo

@@ -18,6 +18,10 @@ interface PersistedUserState {
   history: HistoryEntry[];
   savedPositions: Record<number, number>;
   recentSearches: string[];
+  /** Display name the user registers in Settings → Profile. Required to like/comment. */
+  profileName: string;
+  /** Optional profile photo (file URI on native, data URL on web). */
+  profileAvatar: string;
 }
 
 interface UserStore extends PersistedUserState {
@@ -33,6 +37,9 @@ interface UserStore extends PersistedUserState {
   savePosition: (audioId: number, seconds: number) => void;
   addRecentSearch: (query: string) => void;
   clearRecentSearches: () => void;
+  setProfileName: (name: string) => void;
+  setProfileAvatar: (uri: string) => void;
+  clearProfileAvatar: () => void;
 }
 
 const DEFAULT_STATE: PersistedUserState = {
@@ -42,6 +49,8 @@ const DEFAULT_STATE: PersistedUserState = {
   history: [],
   savedPositions: {},
   recentSearches: [],
+  profileName: '',
+  profileAvatar: '',
 };
 
 function persist(state: PersistedUserState) {
@@ -52,9 +61,15 @@ function persist(state: PersistedUserState) {
     history: state.history,
     savedPositions: state.savedPositions,
     recentSearches: state.recentSearches,
+    profileName: state.profileName,
+    profileAvatar: state.profileAvatar,
   };
   AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload)).catch(() => {});
 }
+
+/** Shown whenever a like/comment is blocked because no profile name is set. */
+export const PROFILE_GATE_MESSAGE =
+  'برای لایک و کامنت ابتدا اسم خود را در بیشتر ← تنظیمات ← پروفایل ثبت کنید';
 
 export const useUserStore = create<UserStore>((set, get) => ({
   ...DEFAULT_STATE,
@@ -72,6 +87,8 @@ export const useUserStore = create<UserStore>((set, get) => ({
           history: Array.isArray(parsed.history) ? parsed.history : [],
           savedPositions: parsed.savedPositions ?? {},
           recentSearches: Array.isArray(parsed.recentSearches) ? parsed.recentSearches : [],
+          profileName: typeof parsed.profileName === 'string' ? parsed.profileName : '',
+          profileAvatar: typeof parsed.profileAvatar === 'string' ? parsed.profileAvatar : '',
         };
         Uniwind.setTheme(merged.themeMode);
         set({ ...merged, hydrated: true });
@@ -166,6 +183,31 @@ export const useUserStore = create<UserStore>((set, get) => ({
       const next = { ...state, recentSearches: [] };
       persist(next);
       return { recentSearches: [] };
+    });
+  },
+
+  setProfileName: (name) => {
+    const clean = name.trim().slice(0, 40);
+    set((state) => {
+      const next = { ...state, profileName: clean };
+      persist(next);
+      return { profileName: clean };
+    });
+  },
+
+  setProfileAvatar: (uri) => {
+    set((state) => {
+      const next = { ...state, profileAvatar: uri };
+      persist(next);
+      return { profileAvatar: uri };
+    });
+  },
+
+  clearProfileAvatar: () => {
+    set((state) => {
+      const next = { ...state, profileAvatar: '' };
+      persist(next);
+      return { profileAvatar: '' };
     });
   },
 }));

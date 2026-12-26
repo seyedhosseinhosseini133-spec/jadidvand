@@ -9,6 +9,7 @@ import { Button, useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
 
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { PageEnter } from '@/components/jadidvand/PageEnter';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -44,7 +45,7 @@ export default function CeremoniesArchiveScreen() {
   const bottomPadding = Math.max(insets.bottom, 16) + (hasMiniPlayer ? 168 : 104);
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <PageEnter style={{ backgroundColor: background }}>
       <FlatList
         data={isLoading || isError ? [] : items}
         keyExtractor={(item) => String(item.id)}
@@ -216,6 +217,6 @@ export default function CeremoniesArchiveScreen() {
           ) : undefined
         }
       />
-    </View>
+    </PageEnter>
   );
 }

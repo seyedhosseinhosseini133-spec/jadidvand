@@ -11,10 +11,11 @@ import {
   Repeat,
   RotateCcw,
   RotateCw,
+  Shuffle,
   SkipBack,
   SkipForward,
 } from 'lucide-react-native';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -23,11 +24,12 @@ import {
   ScrollView,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
+  Easing,
   FadeIn,
-  FadeInDown,
-  FadeInUp,
+  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -38,10 +40,12 @@ import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
 
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { ScrubBar } from '@/components/jadidvand/ScrubBar';
 import { fetchAudioDetail } from '@/lib/jadidvandApi';
 import { formatDuration } from '@/lib/jadidvandTypes';
 import { goBackOrReplace } from '@/lib/navigation';
 import { usePlayerStore } from '@/lib/playerStore';
+import { writeShared } from '@/lib/sharedValue';
 import { useUserStore } from '@/lib/userStore';
 
 function AnimatedIconButton({
@@ -67,10 +71,10 @@ function AnimatedIconButton({
     <Pressable
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withSpring(0.9, { damping: 18, stiffness: 260 });
+        writeShared(scale, () => withSpring(0.9, { damping: 18, stiffness: 260 }));
       }}
       onPressOut={() => {
-        scale.value = withSpring(1, { damping: 18, stiffness: 260 });
+        writeShared(scale, () => withSpring(1, { damping: 18, stiffness: 260 }));
       }}
     >
       <Animated.View
@@ -95,8 +99,10 @@ function AnimatedIconButton({
 
 export default function FullPlayerScreen() {
   const insets = useSafeAreaInsets();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const { theme } = useUniwind();
   const isDark = theme === 'dark';
+  const artSize = Math.round(Math.max(200, Math.min(screenWidth - 80, 320, screenHeight * 0.36)));
   const [background, foreground, muted, accent, danger] = useThemeColor([
     'background',
     'foreground',
@@ -121,6 +127,8 @@ export default function FullPlayerScreen() {
   const skipBy = usePlayerStore((s) => s.skipBy);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const toggleContinuousPlay = usePlayerStore((s) => s.toggleContinuousPlay);
+  const shuffle = usePlayerStore((s) => s.shuffle);
+  const toggleShuffle = usePlayerStore((s) => s.toggleShuffle);
 
   const isFavorite = useUserStore((s) =>
     currentTrack ? s.favoriteAudios.some((a) => a.id === currentTrack.id) : false,
@@ -128,7 +136,34 @@ export default function FullPlayerScreen() {
   const toggleFavoriteAudio = useUserStore((s) => s.toggleFavoriteAudio);
 
   const [panel, setPanel] = useState<'art' | 'queue' | 'lyrics'>('art');
-  const [barWidth, setBarWidth] = useState(1);
+
+  /* Open/close animation: the player card springs up on mount and slides +
+     fades away before navigating back, so closing feels smooth. */
+  const sheet = useSharedValue(0);
+  const closingRef = useRef(false);
+
+  useEffect(() => {
+    sheet.value = withSpring(1, { damping: 18, stiffness: 130, mass: 0.85 });
+  }, [sheet]);
+
+  const sheetStyle = useAnimatedStyle(() => ({
+    opacity: sheet.value,
+    transform: [{ translateY: (1 - sheet.value) * 72 }],
+  }));
+
+  const closePlayer = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    writeShared(sheet, () =>
+      withTiming(
+        0,
+        { duration: 280, easing: Easing.in(Easing.cubic) },
+        (finished) => {
+          if (finished) runOnJS(goBackOrReplace)('/(tabs)/(home)');
+        },
+      ),
+    );
+  };
 
   const detailQuery = useQuery({
     queryKey: ['audio-detail', currentTrack?.id],
@@ -165,16 +200,9 @@ export default function FullPlayerScreen() {
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const safePosition = Number.isFinite(position) && position >= 0 ? position : 0;
   const progress = safeDuration > 0 ? Math.min(1, Math.max(0, safePosition / safeDuration)) : 0;
-  const progressW = useSharedValue(0);
-  useEffect(() => {
-    progressW.value = withTiming(progress, { duration: 220 });
-  }, [progress, progressW]);
-  const progressStyle = useAnimatedStyle(() => ({
-    width: `${Math.min(1, Math.max(0, progressW.value)) * 100}%`,
-  }));
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <Animated.View style={[{ flex: 1, backgroundColor: background }, sheetStyle]}>
       {/* Ambient blurred artwork backdrop */}
       <Image
         source={{ uri: currentTrack.thumbnail }}
@@ -196,14 +224,17 @@ export default function FullPlayerScreen() {
         />
       ) : null}
 
-      <View
-        style={{
-          flex: 1,
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          flexGrow: 1,
           paddingTop: insets.top + 12,
           paddingBottom: Math.max(insets.bottom, 20),
           paddingHorizontal: 20,
           justifyContent: 'space-between',
         }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
         {/* Top Bar */}
         <View
@@ -214,16 +245,21 @@ export default function FullPlayerScreen() {
           }}
         >
           <Pressable
-            onPress={() => goBackOrReplace('/(tabs)/(home)')}
+            onPress={closePlayer}
             hitSlop={10}
-            style={{
+            style={({ pressed }) => ({
               width: 40,
               height: 40,
               borderRadius: 20,
-              backgroundColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+              backgroundColor: pressed
+                ? 'rgba(239, 51, 64, 0.3)'
+                : isDark
+                  ? 'rgba(255,255,255,0.1)'
+                  : 'rgba(0,0,0,0.06)',
+              transform: [{ scale: pressed ? 0.92 : 1 }],
               alignItems: 'center',
               justifyContent: 'center',
-            }}
+            })}
           >
             <ChevronDown size={22} color={foreground} strokeWidth={2} />
           </Pressable>
@@ -249,15 +285,22 @@ export default function FullPlayerScreen() {
           >
             <Heart
               size={19}
-              color={isFavorite ? '#E55353' : foreground}
-              fill={isFavorite ? '#E55353' : 'transparent'}
+              color={isFavorite ? '#ef3340' : foreground}
+              fill={isFavorite ? '#ef3340' : 'transparent'}
               strokeWidth={1.9}
             />
           </Pressable>
         </View>
 
         {/* Center Stage: Artwork OR Queue OR Lyrics */}
-        <View style={{ flex: 1, justifyContent: 'center', marginVertical: 16 }}>
+        <View
+          style={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            marginVertical: 16,
+            minHeight: panel === 'art' ? artSize + 24 : Math.max(260, Math.min(420, screenHeight * 0.42)),
+          }}
+        >
           {panel === 'art' ? (
             <View style={{ alignItems: 'center' }}>
               <View
@@ -273,8 +316,8 @@ export default function FullPlayerScreen() {
                 <Image
                   source={{ uri: currentTrack.thumbnail }}
                   style={{
-                    width: 268,
-                    height: 268,
+                    width: artSize,
+                    height: artSize,
                     borderRadius: 28,
                     backgroundColor: isDark ? '#181A20' : '#E8E4DC',
                   }}
@@ -315,8 +358,8 @@ export default function FullPlayerScreen() {
                         borderRadius: 14,
                         backgroundColor: active
                           ? isDark
-                            ? 'rgba(212,175,106,0.16)'
-                            : 'rgba(154,116,50,0.14)'
+                            ? 'rgba(239,51,64,0.16)'
+                            : 'rgba(239,51,64,0.14)'
                           : 'transparent',
                       }}
                     >
@@ -418,41 +461,19 @@ export default function FullPlayerScreen() {
             ) : null}
           </View>
 
-          {/* Scrubbable Progress Bar */}
-          <Pressable
-            onLayout={(e) => {
-              const w = e.nativeEvent.layout.width;
-              if (Number.isFinite(w) && w > 0) setBarWidth(w);
-            }}
-            onPress={(e) => {
-              if (!Number.isFinite(safeDuration) || safeDuration <= 0) return;
-              const width = Number.isFinite(barWidth) && barWidth > 0 ? barWidth : 1;
-              const ratio = Math.min(1, Math.max(0, e.nativeEvent.locationX / width));
+          {/* Scrubbable Progress Bar (tap or drag to seek) */}
+          <ScrubBar
+            progress={progress}
+            position={safePosition}
+            duration={safeDuration}
+            color={accent}
+            trackColor={isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'}
+            onSeek={(ratio) => {
               const next = ratio * safeDuration;
               if (Number.isFinite(next)) seekTo(next);
             }}
-            style={{ paddingVertical: 10 }}
-          >
-            <View
-              style={{
-                height: 5,
-                borderRadius: 999,
-                backgroundColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)',
-                overflow: 'hidden',
-              }}
-            >
-              <Animated.View
-                style={[
-                  {
-                    height: '100%',
-                    backgroundColor: accent,
-                    borderRadius: 999,
-                  },
-                  progressStyle,
-                ]}
-              />
-            </View>
-          </Pressable>
+            style={{ marginTop: 2 }}
+          />
 
           <View
             style={{
@@ -587,14 +608,34 @@ export default function FullPlayerScreen() {
               <Pressable
                 onPress={() => {
                   void Haptics.selectionAsync();
+                  toggleShuffle();
+                }}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+              >
+                <Shuffle
+                  size={18}
+                  color={shuffle ? accent : muted}
+                  strokeWidth={shuffle ? 2.3 : 1.9}
+                />
+                <Text
+                  className={shuffle ? 'font-vazir-semibold' : 'font-vazir-medium'}
+                  style={{ color: shuffle ? accent : muted, fontSize: 11, flexShrink: 1 }}
+                >
+                  تصادفی
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  void Haptics.selectionAsync();
                   setPanel((p) => (p === 'queue' ? 'art' : 'queue'));
                 }}
-                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4 }}
               >
                 <ListMusic size={18} color={panel === 'queue' ? accent : muted} strokeWidth={1.9} />
                 <Text
                   className="font-vazir-medium"
-                  style={{ color: panel === 'queue' ? accent : muted, fontSize: 12 }}
+                  style={{ color: panel === 'queue' ? accent : muted, fontSize: 11, flexShrink: 1 }}
                 >
                   لیست پخش
                 </Text>
@@ -605,12 +646,12 @@ export default function FullPlayerScreen() {
                   void Haptics.selectionAsync();
                   setPanel((p) => (p === 'lyrics' ? 'art' : 'lyrics'));
                 }}
-                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4 }}
               >
                 <FileText size={18} color={panel === 'lyrics' ? accent : muted} strokeWidth={1.9} />
                 <Text
                   className="font-vazir-medium"
-                  style={{ color: panel === 'lyrics' ? accent : muted, fontSize: 12 }}
+                  style={{ color: panel === 'lyrics' ? accent : muted, fontSize: 11, flexShrink: 1 }}
                 >
                   متن مداحی
                 </Text>
@@ -621,12 +662,12 @@ export default function FullPlayerScreen() {
                   void Haptics.selectionAsync();
                   toggleContinuousPlay();
                 }}
-                style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 6 }}
+                style={{ flex: 1, flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 4 }}
               >
                 <Repeat size={18} color={continuousPlay ? accent : muted} strokeWidth={1.9} />
                 <Text
                   className="font-vazir-medium"
-                  style={{ color: continuousPlay ? accent : muted, fontSize: 12 }}
+                  style={{ color: continuousPlay ? accent : muted, fontSize: 11, flexShrink: 1 }}
                 >
                   پخش پیوسته
                 </Text>
@@ -634,7 +675,7 @@ export default function FullPlayerScreen() {
             </View>
           </GlassCard>
         </View>
-      </View>
-    </View>
+      </ScrollView>
+    </Animated.View>
   );
 }

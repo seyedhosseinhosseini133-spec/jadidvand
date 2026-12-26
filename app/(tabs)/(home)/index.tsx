@@ -5,11 +5,9 @@ import {
   CalendarDays,
   ChevronLeft,
   Headphones,
-  Moon,
   PlaySquare,
   Search,
   Sparkles,
-  Sun,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -19,6 +17,7 @@ import { useUniwind } from 'uniwind';
 
 import { AudioRow } from '@/components/jadidvand/AudioRow';
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { PageEnter } from '@/components/jadidvand/PageEnter';
 import {
   ErrorStateView,
   LoadingSkeletonList,
@@ -27,7 +26,6 @@ import {
 import { VideoCard } from '@/components/jadidvand/VideoCard';
 import { fetchHome } from '@/lib/jadidvandApi';
 import { usePlayerStore } from '@/lib/playerStore';
-import { useUserStore } from '@/lib/userStore';
 
 function SectionHeader({
   title,
@@ -84,7 +82,6 @@ export default function HomeScreen() {
     'accent',
   ]);
 
-  const setThemeMode = useUserStore((s) => s.setThemeMode);
   const hasMiniPlayer = usePlayerStore((s) => Boolean(s.currentTrack));
 
   const [selectedPoster, setSelectedPoster] = useState<{ image: string; title: string } | null>(
@@ -99,7 +96,7 @@ export default function HomeScreen() {
   const bottomPadding = Math.max(insets.bottom, 16) + (hasMiniPlayer ? 168 : 104);
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <PageEnter style={{ backgroundColor: background }}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 14,
@@ -115,53 +112,14 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Brand Header */}
-        <View
-          style={{
-            flexDirection: 'row-reverse',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 16,
-          }}
-        >
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text
-              className="font-vazir-bold"
-              style={{ color: foreground, fontSize: 22, textAlign: 'right' }}
-            >
-              جدیدوند
-            </Text>
-            <Text
-              className="font-vazir"
-              style={{ color: accent, fontSize: 12, marginTop: 2, textAlign: 'right' }}
-            >
-              کربلایی محمدرضا جدیدوند
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              void Haptics.selectionAsync();
-              setThemeMode(isDark ? 'light' : 'dark');
-            }}
-            accessibilityLabel="تغییر حالت تاریک و روشن"
-            style={{
-              width: 42,
-              height: 42,
-              borderRadius: 21,
-              backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
-              borderWidth: 1,
-              borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {isDark ? (
-              <Sun size={19} color={accent} strokeWidth={1.9} />
-            ) : (
-              <Moon size={19} color={accent} strokeWidth={1.9} />
-            )}
-          </Pressable>
+        {/* Brand Header — calligraphy logo centered at the top */}
+        <View style={{ alignItems: 'center', marginBottom: 16 }}>
+          <Image
+            source={require('@/assets/logo-ribbon.png')}
+            style={{ width: 158, height: 58 }}
+            resizeMode="contain"
+            accessibilityLabel="کربلایی محمدرضا جدیدوند"
+          />
         </View>
 
         {/* Quick Search Bar */}
@@ -485,6 +443,6 @@ export default function HomeScreen() {
         title={selectedPoster?.title}
         onClose={() => setSelectedPoster(null)}
       />
-    </View>
+    </PageEnter>
   );
 }

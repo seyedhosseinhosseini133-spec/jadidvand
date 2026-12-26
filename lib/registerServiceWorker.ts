@@ -10,8 +10,13 @@ export function registerServiceWorker(): void {
   if (process.env.NODE_ENV !== 'production') return;
   if (!('serviceWorker' in navigator)) return;
 
+  // Base path of the deployment (e.g. '/aio-mind' on GitHub Pages project
+  // sites); inlined at build time from EXPO_PUBLIC_WEB_BASE_URL, empty for
+  // root-hosted deploys. Trailing slash is stripped so we never double it.
+  const base = (process.env.EXPO_PUBLIC_WEB_BASE_URL ?? '').replace(/\/+$/, '');
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
+    navigator.serviceWorker.register(`${base}/sw.js`).catch(() => {
       // Registration is best-effort; the app works without offline support.
     });
   });

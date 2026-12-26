@@ -2,21 +2,33 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { Pause, Play, SkipForward, X } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { ActivityIndicator, Image, Platform, Pressable, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
 
 import { usePlayerStore } from '@/lib/playerStore';
+import { writeShared } from '@/lib/sharedValue';
 
 export function MiniPlayer() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { theme } = useUniwind();
   const isDark = theme === 'dark';
-  const [accent, foreground, muted] = useThemeColor(['accent', 'foreground', 'muted']);
+  const [foreground, muted] = useThemeColor(['foreground', 'muted']);
 
   const currentTrack = usePlayerStore((s) => s.currentTrack);
+  /* The store keeps the last track after clearing so the card can animate
+     out with its content instead of vanishing abruptly. */
+  const lastTrack = usePlayerStore((s) => s.lastTrack);
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const isLoading = usePlayerStore((s) => s.isLoading);
   const position = usePlayerStore((s) => s.position);
@@ -26,7 +38,31 @@ export function MiniPlayer() {
   const playNext = usePlayerStore((s) => s.playNext);
   const stopAndClear = usePlayerStore((s) => s.stopAndClear);
 
-  if (!currentTrack) return null;
+  /* Open/close animation: springs in when a track starts, slides + fades out
+     when the player is cleared. */
+  const show = useSharedValue(0);
+
+  useEffect(() => {
+    if (currentTrack) {
+      show.value = withSpring(1, { damping: 16, stiffness: 150, mass: 0.8 });
+    } else {
+      show.value = withTiming(0, { duration: 300, easing: Easing.in(Easing.cubic) });
+    }
+  }, [currentTrack, show]);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: show.value,
+    transform: [
+      { translateY: (1 - show.value) * 64 },
+      { scale: 0.9 + show.value * 0.1 },
+    ],
+  }));
+
+  const playPop = useSharedValue(1);
+  const playPopStyle = useAnimatedStyle(() => ({ transform: [{ scale: playPop.value }] }));
+
+  const displayTrack = currentTrack ?? lastTrack;
+  if (!displayTrack) return null;
 
   const progress = duration > 0 ? Math.min(1, Math.max(0, position / duration)) : 0;
   const bottomOffset = Math.max(insets.bottom, 10) + 74;
@@ -42,27 +78,31 @@ export function MiniPlayer() {
         zIndex: 40,
       }}
     >
-      <View
-        style={{
-          borderRadius: 20,
-          shadowColor: '#000000',
-          shadowOffset: { width: 0, height: 10 },
-          shadowOpacity: isDark ? 0.5 : 0.16,
-          shadowRadius: 20,
-          elevation: 10,
-        }}
+      <Animated.View
+        pointerEvents={currentTrack ? 'auto' : 'none'}
+        style={[
+          {
+            borderRadius: 20,
+            shadowColor: '#000000',
+            shadowOffset: { width: 0, height: 10 },
+            shadowOpacity: isDark ? 0.5 : 0.16,
+            shadowRadius: 20,
+            elevation: 10,
+          },
+          cardStyle,
+        ]}
       >
         <View
           style={{
             borderRadius: 20,
             overflow: 'hidden',
             borderWidth: 1,
-            borderColor: isDark ? 'rgba(212, 175, 106, 0.28)' : 'rgba(154, 116, 50, 0.25)',
+            borderColor: isDark ? 'rgba(239, 51, 64, 0.34)' : 'rgba(239, 51, 64, 0.28)',
             backgroundColor:
               Platform.OS === 'web'
                 ? isDark
-                  ? 'rgba(20, 22, 27, 0.92)'
-                  : 'rgba(255, 255, 255, 0.94)'
+                  ? 'rgba(18, 19, 22, 0.94)'
+                  : 'rgba(255, 255, 255, 0.95)'
                 : 'transparent',
           }}
         >
@@ -86,7 +126,11 @@ export function MiniPlayer() {
               style={{
                 height: '100%',
                 width: `${progress * 100}%`,
-                backgroundColor: accent,
+                backgroundColor: '#ef3340',
+                shadowColor: '#ef3340',
+                shadowOffset: { width: 0, height: 0 },
+                shadowOpacity: 0.9,
+                shadowRadius: 6,
               }}
             />
           </View>
@@ -108,7 +152,7 @@ export function MiniPlayer() {
             }}
           >
             <Image
-              source={{ uri: currentTrack.thumbnail }}
+              source={{ uri: displayTrack.thumbnail }}
               style={{
                 width: 42,
                 height: 42,
@@ -124,14 +168,14 @@ export function MiniPlayer() {
                 className="font-vazir-semibold"
                 style={{ color: foreground, fontSize: 13, textAlign: 'right' }}
               >
-                {currentTrack.title}
+                {displayTrack.title}
               </Text>
               <Text
                 numberOfLines={1}
                 className="font-vazir"
                 style={{ color: muted, fontSize: 11, marginTop: 1, textAlign: 'right' }}
               >
-                {currentTrack.style || 'کربلایی محمدرضا جدیدوند'}
+                {displayTrack.style || 'کربلایی محمدرضا جدیدوند'}
               </Text>
             </View>
 
@@ -140,25 +184,33 @@ export function MiniPlayer() {
                 onPress={(e) => {
                   e.stopPropagation();
                   void Haptics.selectionAsync();
+                  writeShared(playPop, () =>
+                    withSpring(0.86, { damping: 12, stiffness: 380 }),
+                  );
                   togglePlayPause();
+                }}
+                onPressOut={() => {
+                  writeShared(playPop, () => withSpring(1, { damping: 10, stiffness: 260 }));
                 }}
                 hitSlop={8}
                 style={{
                   width: 36,
                   height: 36,
                   borderRadius: 18,
-                  backgroundColor: accent,
+                  backgroundColor: '#ef3340',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                {isLoading ? (
-                  <ActivityIndicator size="small" color="#121214" />
-                ) : isPlaying ? (
-                  <Pause size={16} color="#121214" fill="#121214" strokeWidth={2} />
-                ) : (
-                  <Play size={16} color="#121214" fill="#121214" strokeWidth={2} />
-                )}
+                <Animated.View style={playPopStyle}>
+                  {isLoading ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : isPlaying ? (
+                    <Pause size={16} color="#FFFFFF" fill="#FFFFFF" strokeWidth={2} />
+                  ) : (
+                    <Play size={16} color="#FFFFFF" fill="#FFFFFF" strokeWidth={2} />
+                  )}
+                </Animated.View>
               </Pressable>
 
               {queueLength > 1 ? (
@@ -201,7 +253,7 @@ export function MiniPlayer() {
             </View>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }

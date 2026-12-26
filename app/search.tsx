@@ -10,6 +10,7 @@ import { useUniwind } from 'uniwind';
 
 import { AudioRow } from '@/components/jadidvand/AudioRow';
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { PageEnter } from '@/components/jadidvand/PageEnter';
 import {
   EmptyStateView,
   ErrorStateView,
@@ -57,7 +58,7 @@ export default function GlobalSearchScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: background }}>
+    <PageEnter style={{ backgroundColor: background }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -280,6 +281,6 @@ export default function GlobalSearchScreen() {
           </>
         )}
       </ScrollView>
-    </View>
+    </PageEnter>
   );
 }
