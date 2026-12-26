@@ -1,0 +1,58 @@
+name: Build APK
+
+# Builds a release APK entirely on GitHub's runners (no local Android SDK or
+# VPN required). The produced APK is signed with the debug keystore from
+# prebuild; it is re-signed with the release key locally after download.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_BILT_URL: 'https://e16044fd-ef94-4cc0-8ff8-bb120d0fcb15.cloud.bilt.me'
+      EXPO_PUBLIC_BILT_ANON_KEY: 'sb_publishable_placeholder'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        run: |
+          set -e
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null 2>&1 || true
+          if [ ! -d "$ANDROID_HOME/ndk/27.1.12297006" ]; then
+            yes | sdkmanager "ndk;27.1.12297006" > /dev/null 2>&1 || true
+          fi
+          sdkmanager --list_installed 2>/dev/null | grep -E "ndk;|platforms;android|build-tools" || true
+
+      - name: Generate Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jadidvand-apk
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
