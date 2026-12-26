@@ -20,14 +20,16 @@
     />
     <title>جدیدوند | JADIDVAND</title>
 
-    <!-- Web app manifest — the install contract for Android/Chrome -->
-    <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#09090b" />
+    <!-- Web app manifest — the install contract for Android/Chrome.
+         Relative hrefs so it also works when hosted on a sub-path
+         (GitHub Pages project site: /aio-mind/). -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#080a0d" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#080a0d" />
 
     <!-- iOS home-screen support. No apple-mobile-web-app-title: iOS falls back to
          <title>, which is substituted from app.config.ts and stays in sync. -->
-    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -43,21 +45,29 @@
       body {
         overflow: hidden;
       }
+      /* Brand-dark canvas from the very first paint: kills the white flash
+         before React mounts (the loader itself is #080a0d). */
+      html,
+      body {
+        background-color: #080a0d;
+        color-scheme: dark;
+      }
       /* These styles make the root element full-height */
       #root {
         display: flex;
         height: 100%;
         flex: 1;
+        background-color: #080a0d;
       }
     </style>
-  <link rel="icon" href="/aio-mind/favicon.ico"/><link rel="preload" href="/aio-mind/_expo/static/css/global-598885e5bc41a94e9a2ddf8af2bfe84b.css" as="style">
-<link rel="stylesheet" href="/aio-mind/_expo/static/css/global-598885e5bc41a94e9a2ddf8af2bfe84b.css"></head>
+  <link rel="icon" href="/aio-mind/favicon.ico"/><link rel="preload" href="/aio-mind/_expo/static/css/global-07a4970c9d71143a246f93203af1138b.css" as="style">
+<link rel="stylesheet" href="/aio-mind/_expo/static/css/global-07a4970c9d71143a246f93203af1138b.css"></head>
 
   <body>
     <!-- Use static rendering with Expo Router to support running without JavaScript. -->
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/aio-mind/_expo/static/js/web/__expo-metro-runtime-852cfd124ba251ce4afb9a697cab0118.js" defer></script><script src="/aio-mind/_expo/static/js/web/__common-a19beadf87b4551f0a0ddc0132a93c0e.js" defer></script><script src="/aio-mind/_expo/static/js/web/entry-708b0bf052d939e34a089fef72ce59db.js" defer></script>
+  <script src="/aio-mind/_expo/static/js/web/__expo-metro-runtime-852cfd124ba251ce4afb9a697cab0118.js" defer></script><script src="/aio-mind/_expo/static/js/web/__common-0df8c8296014de0e123aab67e49c6dad.js" defer></script><script src="/aio-mind/_expo/static/js/web/entry-ea48990eb2e593e4d575c8af73da0cba.js" defer></script>
 </body>
 </html>
