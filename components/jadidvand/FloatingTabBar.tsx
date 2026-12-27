@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { CalendarDays, Headphones, Home, Menu, PlaySquare } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Dimensions, Platform, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -53,6 +53,7 @@ const INNER_PAD = 4;
 const BOX = 34;
 const BOX_RADIUS = 12;
 const ROW_PAD = 3;
+const ROW_H = 56;
 const TRAIL_W = 72;
 
 /**
@@ -194,8 +195,11 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
 
   const bottomPad = Math.max(insets.bottom, 8);
 
-  /* Row width — needed to position the sliding key and the light sweep. */
-  const [rowW, setRowW] = useState(0);
+  /* Row width — needed to position the sliding key and the light sweep.
+     Seeded from the window width (the bar spans window minus its 12px side
+     insets) so the very first frame already has a sane value; onLayout
+     refines it. */
+  const [rowW, setRowW] = useState(() => Dimensions.get('window').width - 24);
 
   /* Entrance: the bar rises from the bottom with a spring. */
   const enter = useSharedValue(0);
@@ -441,11 +445,13 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
           <View
             onLayout={(e) => setRowW(e.nativeEvent.layout.width)}
             style={{
-              flexDirection: 'row-reverse',
-              alignItems: 'center',
-              justifyContent: 'space-around',
+              /* Fixed height + absolutely positioned items: the visual order is
+                 pinned to explicit left offsets, so RTL system locales (which
+                 flip flex `row`/`row-reverse`) can never mirror the bar or
+                 desync it from the sliding key's left-based math. */
+              height: ROW_H,
               paddingHorizontal: INNER_PAD,
-              paddingVertical: ROW_PAD,
+              position: 'relative',
             }}
           >
             {/* Lagging glow trail behind the key */}
@@ -570,32 +576,45 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
               </View>
             </Animated.View>
 
-            {tabs.map((tab) => (
-              <TabItem
+            {tabs.map((tab, i) => (
+              <View
                 key={tab.key}
-                label={tab.label}
-                Icon={tab.Icon}
-                isFocused={tab.isFocused}
-                muted={muted}
-                onPress={() => {
-                  if (tab.isFocused) return;
-                  void Haptics.selectionAsync();
-                  if (navigateToTab) {
-                    navigateToTab(tab.key);
-                    return;
-                  }
-                  if (navigation) {
-                    const event = navigation.emit({
-                      type: 'tabPress',
-                      target: tab.key,
-                      canPreventDefault: true,
-                    });
-                    if (!event.defaultPrevented) {
-                      navigation.navigate(tab.name);
-                    }
-                  }
+                style={{
+                  position: 'absolute',
+                  /* Same left-based mapping the key uses: index 0 sits at the
+                     right end (Persian reading order) on every platform. */
+                  left: INNER_PAD + (n - 1 - i) * itemW,
+                  width: itemW,
+                  top: 0,
+                  bottom: 0,
+                  zIndex: 1,
                 }}
-              />
+              >
+                <TabItem
+                  label={tab.label}
+                  Icon={tab.Icon}
+                  isFocused={tab.isFocused}
+                  muted={muted}
+                  onPress={() => {
+                    if (tab.isFocused) return;
+                    void Haptics.selectionAsync();
+                    if (navigateToTab) {
+                      navigateToTab(tab.key);
+                      return;
+                    }
+                    if (navigation) {
+                      const event = navigation.emit({
+                        type: 'tabPress',
+                        target: tab.key,
+                        canPreventDefault: true,
+                      });
+                      if (!event.defaultPrevented) {
+                        navigation.navigate(tab.name);
+                      }
+                    }
+                  }}
+                />
+              </View>
             ))}
           </View>
 

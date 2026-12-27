@@ -14,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...config,
     name: 'جدیدوند | JADIDVAND',
     slug: 'jadidvand',
-    version: process.env.BILT_APP_VERSION ?? '2.0.1',
+    version: process.env.BILT_APP_VERSION ?? '2.0.2',
     orientation: 'portrait',
     userInterfaceStyle: 'automatic',
     scheme: 'jadidvand',
@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: process.env.BILT_ANDROID_PACKAGE ?? 'me.bilt.jadidvand',
       // Used by local/CI (prebuild) builds. EAS builds with appVersionSource
       // remote override this with their own auto-incremented counter.
-      versionCode: 6,
+      versionCode: 7,
       adaptiveIcon: {
         foregroundImage: './public/icons/icon-512-maskable.png',
         backgroundColor: '#080a0d',
