@@ -1,0 +1,13 @@
+name = "jadidvand-social"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Cross-device social counters (likes / views / comments) for the Jadidvand
+# app. D1 (SQLite) keeps counts strongly consistent so both phones see the
+# same numbers. The APP_KEY secret is baked into the app bundle as
+# EXPO_PUBLIC_SOCIAL_KEY (publishable-grade, like any anon key).
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jadidvand-social"
+database_id = "9acb688e-3396-4c14-8ff3-6cdb904464fb"

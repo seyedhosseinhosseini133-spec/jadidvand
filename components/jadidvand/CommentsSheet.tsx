@@ -376,8 +376,14 @@ export function CommentsSheet({ visible, videoId, onClose }: CommentsSheetProps)
 
   const comments = useSocialStore((s) => s.comments[videoId]);
   const addComment = useSocialStore((s) => s.addComment);
+  const fetchVideoSocial = useSocialStore((s) => s.fetchVideoSocial);
   const profileName = useUserStore((s) => s.profileName);
   const showToast = useUiStore((s) => s.showToast);
+
+  /* Refresh the shared comment list from the server each time the sheet opens. */
+  useEffect(() => {
+    if (visible) void fetchVideoSocial(videoId);
+  }, [visible, videoId, fetchVideoSocial]);
 
   const [text, setText] = useState('');
   const scrollRef = useRef<ScrollViewInstance>(null);

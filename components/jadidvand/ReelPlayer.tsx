@@ -428,10 +428,11 @@ export function ReelPlayer({ item, active, height, bottomInset, onClose }: ReelP
   const likeVideo = useSocialStore((s) => s.likeVideo);
   const toggleVideoLike = useSocialStore((s) => s.toggleVideoLike);
   const commentCount = useSocialStore((s) => s.comments[item.id]?.length ?? 0);
-  const localViews = useSocialStore((s) => s.videoViews[item.id] ?? 0);
+  /* Shared server-side counters (aggregated across devices) with a local
+     fallback while offline. */
+  const viewCount = useSocialStore((s) => s.videoViewCount(item.id));
   const markVideoViewed = useSocialStore((s) => s.markVideoViewed);
-  /* Real numbers only: how often this device actually watched the video. */
-  const viewCount = localViews;
+  const fetchVideoSocial = useSocialStore((s) => s.fetchVideoSocial);
   const profileName = useUserStore((s) => s.profileName);
   const showToast = useUiStore((s) => s.showToast);
 
@@ -451,8 +452,8 @@ export function ReelPlayer({ item, active, height, bottomInset, onClose }: ReelP
 
   const [linkCopied, setLinkCopied] = useState(false);
   const [downloadState, setDownloadState] = useState<'idle' | 'working' | 'done'>('idle');
-  /* Your own like only — 0 until liked, 1 after. No fabricated counts. */
-  const likeCount = liked ? 1 : 0;
+  /* Shared like total from the server (falls back to local 0/1 offline). */
+  const likeCount = useSocialStore((s) => s.videoLikeCount(item.id));
   const markLinkCopied = () => setLinkCopied(true);
 
   /* Likes & comments require a registered profile name. */
@@ -476,6 +477,12 @@ export function ReelPlayer({ item, active, height, bottomInset, onClose }: ReelP
   useEffect(() => {
     if (active && ready) markVideoViewed(item.id);
   }, [active, ready, item.id, markVideoViewed]);
+
+  /* Pull the shared like/view/comment totals for this video while it is on
+     screen, so both phones show the same numbers. */
+  useEffect(() => {
+    if (active) void fetchVideoSocial(item.id);
+  }, [active, item.id, fetchVideoSocial]);
 
   /* Pause the background audio player the first time this reel becomes active. */
   useEffect(() => {
