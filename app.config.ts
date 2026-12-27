@@ -36,7 +36,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: process.env.BILT_ANDROID_PACKAGE ?? 'me.bilt.jadidvand',
       // Used by local/CI (prebuild) builds. EAS builds with appVersionSource
       // remote override this with their own auto-incremented counter.
-      versionCode: 5,
+      versionCode: 6,
       adaptiveIcon: {
         foregroundImage: './public/icons/icon-512-maskable.png',
         backgroundColor: '#080a0d',

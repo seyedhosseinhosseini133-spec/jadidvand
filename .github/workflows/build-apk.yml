@@ -3,9 +3,17 @@ name: Build APK
 # Builds a release APK entirely on GitHub's runners (no local Android SDK or
 # VPN required). The produced APK is signed with the debug keystore from
 # prebuild; it is re-signed with the release key locally after download.
+#
+# Input arm_only=true restricts the APK to armeabi-v7a + arm64-v8a, roughly
+# halving the size for low-end phones (drops x86/x86_64 emulator ABIs).
 
 on:
   workflow_dispatch:
+    inputs:
+      arm_only:
+        description: 'ARM-only APK (smaller, for low-end phones)'
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -46,6 +54,23 @@ jobs:
 
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
+
+      - name: Restrict to ARM ABIs (low-end build)
+        if: ${{ inputs.arm_only }}
+        run: |
+          sed -i 's/^reactNativeArchitectures=.*/reactNativeArchitectures=armeabi-v7a,arm64-v8a/' android/gradle.properties
+          grep '^reactNativeArchitectures=' android/gradle.properties
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/build.gradle')
+          s = p.read_text()
+          assert 'abiFilters' not in s, 'abiFilters already present'
+          marker = 'defaultConfig {'
+          i = s.index(marker) + len(marker)
+          inject = "\n        ndk {\n            abiFilters 'armeabi-v7a', 'arm64-v8a'\n        }"
+          p.write_text(s[:i] + inject + s[i:])
+          print('abiFilters injected into defaultConfig')
+          PY
 
       - name: Build release APK
         run: cd android && ./gradlew assembleRelease --no-daemon --stacktrace
