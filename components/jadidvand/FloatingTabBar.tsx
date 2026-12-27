@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import { CalendarDays, Headphones, Home, Menu, PlaySquare } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Dimensions, Platform, Pressable, View } from 'react-native';
+import { Dimensions, I18nManager, Platform, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -54,6 +54,15 @@ const BOX_RADIUS = 12;
 const ROW_PAD = 3;
 const ROW_H = 42;
 const TRAIL_W = 72;
+
+/* When the system locale is RTL (Persian), React Native moves every `left`
+   style prop to `start` before layout — which mirrors the bar and anchors the
+   sliding key to the wrong edge (it disappears off-screen). Authoring the
+   opposite side cancels that swap: the value always resolves to the physical
+   left edge, so the bar looks identical in Persian and English. */
+function physLeft(x: number): { left?: number; right?: number } {
+  return I18nManager.isRTL ? { right: x } : { left: x };
+}
 
 /**
  * One tab item: icon in a 3D-lifted slot + label. The red key itself is a
@@ -390,12 +399,16 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
                 ? isDark
                   ? 'rgba(14, 15, 18, 0.95)'
                   : 'rgba(255, 255, 255, 0.96)'
-                : 'transparent',
+                : /* Native: a mostly solid capsule with just a hint of live
+                     blur on top — less glassy than a fully transparent base. */
+                  isDark
+                    ? 'rgba(14, 15, 18, 0.9)'
+                    : 'rgba(255, 255, 255, 0.9)',
           }}
         >
           {Platform.OS !== 'web' ? (
             <BlurView
-              intensity={50}
+              intensity={22}
               tint={isDark ? 'dark' : 'light'}
               style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
             />
@@ -443,7 +456,7 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
               style={[
                 {
                   position: 'absolute',
-                  left: 0,
+                  ...physLeft(0),
                   top: ROW_PAD + 2,
                   width: TRAIL_W,
                   height: BOX - 4,
@@ -472,7 +485,7 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
               style={[
                 {
                   position: 'absolute',
-                  left: 0,
+                  ...physLeft(0),
                   top: ROW_PAD + 1,
                   width: BOX,
                   height: BOX,
@@ -541,7 +554,7 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
                 <Animated.View
                   pointerEvents="none"
                   style={[
-                    { position: 'absolute', left: 0, top: -21, width: 30, height: 76 },
+                    { position: 'absolute', ...physLeft(0), top: -21, width: 30, height: 76 },
                     shineStyle,
                   ]}
                 >
@@ -564,9 +577,10 @@ export function FloatingTabBar({ state, navigateToTab, navigation }: FloatingTab
                 key={tab.key}
                 style={{
                   position: 'absolute',
-                  /* Same left-based mapping the key uses: index 0 sits at the
-                     right end (Persian reading order) on every platform. */
-                  left: INNER_PAD + (n - 1 - i) * itemW,
+                  /* Same physical-left mapping the key uses: index 0 sits at
+                     the right end (Persian reading order) on every platform,
+                     regardless of how RN swaps `left`/`right` for RTL. */
+                  ...physLeft(INNER_PAD + (n - 1 - i) * itemW),
                   width: itemW,
                   top: 0,
                   bottom: 0,
