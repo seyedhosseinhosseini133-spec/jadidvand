@@ -7,7 +7,6 @@ import { Dimensions, Platform, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
-  interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -48,12 +47,12 @@ const TAB_CONFIG: Record<string, { label: string; icon: typeof Home }> = {
   more: { label: 'بیشتر', icon: Menu },
 };
 
-/* Compact metrics — one floating iOS-style capsule. */
+/* Compact metrics — one floating iOS-style capsule (icons only, no labels). */
 const INNER_PAD = 4;
 const BOX = 34;
 const BOX_RADIUS = 12;
 const ROW_PAD = 3;
-const ROW_H = 56;
+const ROW_H = 42;
 const TRAIL_W = 72;
 
 /**
@@ -101,14 +100,6 @@ function TabItem({
     opacity: 0.72 + focus.value * 0.28,
   }));
 
-  const labelStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(focus.value, [0, 1], [muted, '#FFFFFF']),
-    transform: [{ translateY: -focus.value * 1.5 }],
-    textShadowColor: `rgba(239, 51, 64, ${0.75 * focus.value})`,
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: focus.value * 8,
-  }));
-
   /* Soft tap ripple — exactly 0 at rest, blooms and fades once per tap. */
   const rippleStyle = useAnimatedStyle(() => ({
     opacity: 0.55 * Math.sin(Math.min(1, ripple.value) * Math.PI),
@@ -127,6 +118,7 @@ function TabItem({
         press.value = withSpring(1, { damping: 11, stiffness: 320, mass: 0.5 });
       }}
       accessibilityRole="tab"
+      accessibilityLabel={label}
       accessibilityState={{ selected: isFocused }}
       style={{
         flex: 1,
@@ -174,15 +166,6 @@ function TabItem({
           />
         </Animated.View>
       </View>
-
-      <Animated.Text
-        numberOfLines={1}
-        maxFontSizeMultiplier={1.15}
-        className={isFocused ? 'font-vazir-bold' : 'font-vazir'}
-        style={[{ fontSize: 9.5, marginTop: 1 }, labelStyle]}
-      >
-        {label}
-      </Animated.Text>
     </Pressable>
   );
 }
