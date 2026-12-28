@@ -30,14 +30,24 @@ export interface SocialState {
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (!BASE) throw new Error('social backend not configured');
-  const res = await fetch(`${BASE}${path}`, {
-    method: init?.method,
-    body: init?.body,
-    headers: {
-      'Content-Type': 'application/json',
-      'X-App-Key': KEY,
-    },
-  });
+  /* Abort hung requests: on a blocked/flaky network fetch can otherwise sit
+     for minutes and stall the offline retry queue. */
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method: init?.method,
+      body: init?.body,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-App-Key': KEY,
+      },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
   if (!res.ok) throw new Error(`social request failed (${res.status})`);
   const data: unknown = await res.json();
   if (data && typeof data === 'object' && 'error' in data) {
@@ -75,13 +85,19 @@ export function postSocialComment(
 }
 
 export function postSocialCommentLike(
+  video: number,
   commentId: string,
   device: string,
   on: boolean,
 ): Promise<{ likes: number; liked: boolean }> {
-  return call('/comment-like', { method: 'POST', body: JSON.stringify({ commentId, device, on }) });
+  // The worker validates `video` on every POST — including comment routes.
+  return call('/comment-like', { method: 'POST', body: JSON.stringify({ video, commentId, device, on }) });
 }
 
-export function postSocialCommentDelete(commentId: string, device: string): Promise<{ ok: true }> {
-  return call('/comment-delete', { method: 'POST', body: JSON.stringify({ commentId, device }) });
+export function postSocialCommentDelete(
+  video: number,
+  commentId: string,
+  device: string,
+): Promise<{ ok: true }> {
+  return call('/comment-delete', { method: 'POST', body: JSON.stringify({ video, commentId, device }) });
 }
