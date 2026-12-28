@@ -1,4 +1,6 @@
 /** @type {import('expo/metro-config').MetroConfig} */
+const path = require('path');
+
 const { getDefaultConfig } = require('expo/metro-config');
 const { withUniwindConfig } = require('uniwind/metro');
 
@@ -105,6 +107,16 @@ const shouldResolveEmpty = (moduleName, platform) =>
   (moduleName === 'posthog-js' && platform !== 'web');
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  /* Resolve the `@/*` tsconfig alias exactly like the Expo-managed pipeline
+     does, so local bundling (expo export:embed) works too. */
+  if (moduleName.startsWith('@/')) {
+    return context.resolveRequest(
+      context,
+      path.resolve(__dirname, moduleName.slice(2)),
+      platform,
+    );
+  }
+
   if (shouldResolveEmpty(moduleName, platform)) {
     return { type: 'empty' };
   }
