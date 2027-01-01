@@ -42,6 +42,17 @@ export async function downloadMedia(
   const fileName = baseNameFor(title, url, fallbackExt);
 
   if (Platform.OS === 'web') {
+    /* Open the fallback tab synchronously — still inside the user gesture —
+       then either close it (blob download worked) or point it at the file
+       (CORS blocked the blob read). Doing this after `await` would be
+       blocked as a popup. */
+    let popup: Window | null = null;
+    try {
+      popup = window.open('about:blank', '_blank');
+    } catch {
+      popup = null;
+    }
+
     try {
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -54,8 +65,22 @@ export async function downloadMedia(
       anchor.click();
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(href), 8000);
+      try {
+        popup?.close();
+      } catch {
+        // nothing to clean up
+      }
       return 'saved';
     } catch {
+      if (popup && !popup.closed) {
+        try {
+          popup.location.replace(url);
+          popup.focus();
+        } catch {
+          // fall through to the anchor below
+        }
+        return 'opened';
+      }
       const anchor = document.createElement('a');
       anchor.href = url;
       anchor.target = '_blank';
