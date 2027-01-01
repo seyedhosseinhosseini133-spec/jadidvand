@@ -1,7 +1,7 @@
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { CalendarDays, Headphones, Home, Menu, PlaySquare } from 'lucide-react-native';
+import { CalendarDays, Compass, Headphones, Home, Menu } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Dimensions, I18nManager, Platform, Pressable, View } from 'react-native';
 import Animated, {
@@ -42,7 +42,7 @@ interface FloatingTabBarProps {
 const TAB_CONFIG: Record<string, { label: string; icon: typeof Home }> = {
   '(home)': { label: 'خانه', icon: Home },
   audios: { label: 'صوت‌ها', icon: Headphones },
-  videos: { label: 'ویدئوها', icon: PlaySquare },
+  videos: { label: 'اکسپلور', icon: Compass },
   ceremonies: { label: 'مراسمات', icon: CalendarDays },
   more: { label: 'بیشتر', icon: Menu },
 };

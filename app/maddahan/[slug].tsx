@@ -375,7 +375,7 @@ export default function MaddahDetailScreen() {
           }}
         >
           <Pressable
-            onPress={() => goBackOrReplace('/maddahan')}
+            onPress={() => goBackOrReplace('/(tabs)/videos')}
             hitSlop={10}
             style={{
               width: 40,

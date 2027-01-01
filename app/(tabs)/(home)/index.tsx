@@ -8,7 +8,6 @@ import {
   PlaySquare,
   Search,
   Sparkles,
-  Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Image, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
@@ -155,7 +154,7 @@ export default function HomeScreen() {
         >
           {[
             { label: 'آرشیو صوت', icon: Headphones, route: '/(tabs)/audios' as const },
-            { label: 'آرشیو ویدئو', icon: PlaySquare, route: '/(tabs)/videos' as const },
+            { label: 'اکسپلور', icon: PlaySquare, route: '/(tabs)/videos' as const },
             { label: 'مراسمات', icon: CalendarDays, route: '/(tabs)/ceremonies' as const },
           ].map((item) => {
             const Icon = item.icon;
@@ -187,53 +186,6 @@ export default function HomeScreen() {
             );
           })}
         </View>
-
-        {/* Master app — all 18 maddahs aggregated from 6 sites */}
-        <GlassCard rounded={18} elevated style={{ marginTop: 10 }}>
-          <Pressable
-            onPress={() => {
-              void Haptics.selectionAsync();
-              router.push('/maddahan');
-            }}
-            style={{
-              flexDirection: 'row-reverse',
-              alignItems: 'center',
-              paddingHorizontal: 14,
-              paddingVertical: 12,
-              gap: 10,
-            }}
-          >
-            <View
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                backgroundColor: 'rgba(239,51,64,0.16)',
-                borderWidth: 1,
-                borderColor: 'rgba(239,51,64,0.4)',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Users size={19} color={accent} strokeWidth={2} />
-            </View>
-            <View style={{ flex: 1, alignItems: 'flex-end' }}>
-              <Text
-                className="font-vazir-semibold"
-                style={{ color: foreground, fontSize: 13, textAlign: 'right' }}
-              >
-                مداحین
-              </Text>
-              <Text
-                className="font-vazir"
-                style={{ color: muted, fontSize: 11, textAlign: 'right', marginTop: 2 }}
-              >
-                ۱۸ مداح · صوت، ویدیو و پوستر از ۶ سایت، همه قابل دانلود
-              </Text>
-            </View>
-            <ChevronLeft size={18} color={accent} strokeWidth={2} />
-          </Pressable>
-        </GlassCard>
 
         {isLoading ? (
           <View style={{ marginTop: 22 }}>

@@ -39,6 +39,7 @@ import { Button, useThemeColor } from 'heroui-native';
 import { useUniwind } from 'uniwind';
 
 import { GlassCard } from '@/components/jadidvand/GlassCard';
+import { MaddahChipStrip } from '@/components/jadidvand/MaddahShowcase';
 import { ReelPlayer } from '@/components/jadidvand/ReelPlayer';
 import {
   EmptyStateView,
@@ -359,10 +360,10 @@ function ReelsFeed({
             <Play size={12} color="#FFFFFF" fill="#FFFFFF" strokeWidth={2} />
           </View>
           <Text className="font-vazir-semibold" style={{ color: '#F2F1EE', fontSize: 13 }}>
-            ریلز ویدئو
+            اکسپلور
           </Text>
           <Text className="font-vazir" style={{ color: 'rgba(255,255,255,0.6)', fontSize: 11 }}>
-            {toPersianDigits(items.length)}
+            {`ریلز ${toPersianDigits(items.length)}`}
           </Text>
         </View>
 
@@ -386,6 +387,20 @@ function ReelsFeed({
           <LayoutGrid size={18} color="#F2F1EE" strokeWidth={2} />
         </Pressable>
       </Animated.View>
+
+      {/* Maddah chips — the 18 maddahs live inside the explore feed */}
+      <View
+        style={{
+          position: 'absolute',
+          top: Math.max(insets.top, 12) + 58,
+          left: 14,
+          right: 14,
+          zIndex: 29,
+          pointerEvents: 'box-none',
+        }}
+      >
+        <MaddahChipStrip variant="overlay" />
+      </View>
     </View>
   );
 }
@@ -510,7 +525,7 @@ export default function VideosArchiveScreen() {
                     className="font-vazir-bold"
                     style={{ color: foreground, fontSize: 21, textAlign: 'right' }}
                   >
-                    آرشیو ویدئوها
+                    اکسپلور
                   </Text>
 
                   <View
@@ -546,6 +561,9 @@ export default function VideosArchiveScreen() {
                     </Text>
                   </View>
                 </View>
+
+                {/* 18 maddahs live inside the explore tab */}
+                <MaddahChipStrip style={{ marginBottom: 12 }} />
 
                 <GlassCard rounded={18} elevated>
                   <View

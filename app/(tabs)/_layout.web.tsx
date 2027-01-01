@@ -23,7 +23,7 @@ export default function TabLayout() {
       >
         <Tabs.Screen name="(home)" options={{ title: 'خانه' }} />
         <Tabs.Screen name="audios" options={{ title: 'صوت‌ها' }} />
-        <Tabs.Screen name="videos" options={{ title: 'ویدئوها' }} />
+        <Tabs.Screen name="videos" options={{ title: 'اکسپلور' }} />
         <Tabs.Screen name="ceremonies" options={{ title: 'مراسمات' }} />
         <Tabs.Screen name="more" options={{ title: 'بیشتر' }} />
       </Tabs>
